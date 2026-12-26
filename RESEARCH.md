@@ -1,0 +1,23 @@
+# Evidence and design decisions · 26 December 2026
+
+## Identification
+
+The user photo shows the JMD Creation listing below a separate Little Berry advertisement. The pictured box reads International Business. The deep-blue board has a square perimeter of illustrated destinations, coloured bands, printed tables in the middle, a folded rule leaflet, small building pieces, bright pawns, dice, banknotes and separate cards. The globe dominates the packaging. The small print in the photo cannot support a literal transcription. The centre in this adaptation moves the globe onto the board and puts the rules in an accessible panel.
+
+[Matching JMD Creation retail family](https://www.flipkart.com/jmd-creation-international-business-money-assets-board-game/p/itmfd453524f74ff) and [another JMD listing](https://www.flipkart.com/jmd-creation-goal-ug-international-business-board-game-kids-toys-games-bonanza-game-money-party-fun-games-accessories/p/itmb8909d451d3fa) are leads, not proof of the precise SKU. The second description lists six pawns, two dice, 24 houses, 26 property cards, four passports and four credit cards plus money and rules in English and Hindi. Counting components does not determine supported player counts, payout schedules or what those cards do.
+
+[Ekta comparison](https://boardgames.in/games/ekta-international-business) and [Toys Box comparison](https://www.toysbox.co.in/products.php?action=view_product&prod_code=786%2F308) show why it is unsafe to combine identically titled editions. [Gameplay tutorial](https://www.youtube.com/watch?v=7kHQDrS7taY) and [second demonstration](https://www.youtube.com/watch?v=ehoGNdkDorA) surfaced in video searches. Only the listings were available for assessment. No frame-by-frame match, unboxing tied to this SKU or readable publisher rulebook was verified. No specific departure from Monopoly can be attributed reliably to this JMD print.
+
+## Playable interpretation
+
+Atlas Exchange is an independent adaptation. It uses the supplied photograph for visual direction. Its 36 spaces, 24 illustrated city deeds in eight sets, colours, sequence, dollar economy, rent ladder, 2–6 seats, shuffled Chance and World decks and every numerical rule are design choices. There is no verified evidence here for implementing passport or credit-card effects. The adaptation has no physical building stock cap. Auctions, trades, jail procedures, development, mortgages, bankruptcy settlement, escalating dues, deadlines and ranked rounds are Atlas rules. No claim of official affiliation or exact gameplay. To reconcile a physical copy later, check both sides of its leaflet, full board, all deed backs, card tables and SKU. Update atlas.mjs, engine.mjs, guide text and test expectations together. Version room storage before changing board order in a live game.
+
+## Artwork and sound
+
+The original AI-assisted globe and landmark atlas are bundled as WebP in public. City art is stylised and representative, including Machu Picchu for the Cusco region. No scanned box graphics, publisher logo or third-party recording is included. A reusable photographic alternative identified for Agra is [Simon Steinberger's Taj Mahal, CC0](https://commons.wikimedia.org/wiki/File:Taj-Mahal_CC0.jpg). The board uses consistent illustrations instead. Sound feedback uses short synthesized oscillator tones. Outfit, Cinzel, React and Lucide notices are in public/NOTICE.txt.
+
+## Infrastructure comparison
+
+[Supabase Realtime limits](https://supabase.com/docs/guides/realtime/limits) and [billing](https://supabase.com/docs/guides/realtime/pricing) describe Free quotas including two million messages per month. Fanout matters with full snapshots. [Cloudflare Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) lists 100,000 requests and 13,000 GB-seconds per day, with SQLite limits including five million rows read and 100,000 written daily. Incoming WebSocket messages count at 20 to 1 for request billing. Worker and storage limits also apply. Limits are shared, may change and are not a performance guarantee. Free limits can interrupt service. Check the dashboard before launch. A single room coordinator can serialize decisions and retain private deck order without giving browsers any database role.
+
+See [WebSocket hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/), [migrations](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/) and [GitHub Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).

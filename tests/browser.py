@@ -1,0 +1,43 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+ def new(mobile=False):
+  b=pw.chromium.launch(executable_path=__import__('os').getenv('CHROMIUM'),args=['--no-sandbox','--disable-dev-shm-usage'])
+  p=b.new_page(viewport=dict(width=390,height=844) if mobile else dict(width=1440,height=940),is_mobile=mobile,has_touch=mobile)
+  p.on('pageerror',lambda e:print('err',e))
+  p.set_default_timeout(20000)
+  return p
+ a=new()
+ a.goto('http://127.0.0.1:5173/')
+ a.wait_for_timeout(1600)
+ a.screenshot(path='/tmp/atlas-home.png')
+ a.get_by_placeholder('Enter your name').fill('Sam')
+ a.get_by_text('Create room').click()
+ code=a.locator('h2').inner_text().strip()
+ print('created',code)
+ b=new(True)
+ b.goto(a.url)
+ b.get_by_placeholder('Enter your name').fill('Nina')
+ b.get_by_title('Teal').tap()
+ b.get_by_text('Join',exact=True).tap()
+ b.get_by_text('Ready up').tap()
+ a.get_by_text('Ready',exact=True).wait_for()
+ a.get_by_text('Start game').click()
+ a.get_by_text('Roll dice').click()
+ a.wait_for_timeout(1300)
+ a.screenshot(path='/tmp/atlas-play.png')
+ b.screenshot(path='/tmp/atlas-mobile.png',full_page=True)
+ print(a.locator('aside').inner_text())
+ if a.get_by_text('Buy $').count():a.get_by_text('Buy $').click()
+ a.reload()
+ a.get_by_text('Assets').first.wait_for()
+ print('reconnected',a.locator('aside').inner_text())
+ for i in range(10):
+  if a.get_by_text('End turn').count():break
+  for x in ['Roll again','Roll dice','Buy $']:
+   if a.get_by_text(x).count():a.get_by_text(x).click();a.wait_for_timeout(150)
+ a.get_by_text('End turn').click()
+ b.get_by_text('Roll dice').tap()
+ a.get_by_text('Nina rolled').first.wait_for()
+ b.get_by_title('Cairo').tap()
+ b.get_by_text('Hotel',exact=False).first.wait_for()
+ print('mobile passed')
