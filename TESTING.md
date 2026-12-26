@@ -1,6 +1,6 @@
 # Delivery checkpoint · 26 December 2026
 
-Local Git project ready to publish. No production URL or remote commit. No credentials included.
+Baseline checks before publication. No credentials included. The Pages workflow targets the Atlas Exchange Worker by default and allows a VITE_WS_URL override.
 
 ## Completed checks
 
