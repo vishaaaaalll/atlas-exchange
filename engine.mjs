@@ -1,4 +1,4 @@
-import { board, rules, decks } from "./atlas.mjs";
+import { board, rules, events } from "./atlas.mjs";
 function check(ok, msg = "Invalid move") {
   if (!ok) throw Error(msg);
 }
@@ -25,7 +25,7 @@ export function create() {
     log: [],
     chat: [],
     at: Date.now(),
-    decks: {},
+    edition: 2,
     out: [],
   };
 }
@@ -58,6 +58,7 @@ export function join(s, name, color, bot = false) {
     earned: 0,
     best: 0,
     laps: 0,
+    passport: true,
   });
   s.v++;
 }
@@ -83,7 +84,8 @@ export const worth = (s, id) =>
       s.deeds[t.i].level * t.build,
     0,
   );
-export const actor = (s) => s.trade?.to ?? s.auction?.next ?? s.turn;
+export const actor = (s) =>
+  s.debtors?.[0] ?? s.trade?.to ?? s.auction?.next ?? s.turn;
 export function move(old, id, a, rand = random) {
   const s = structuredClone(old),
     P = s.players,
@@ -165,33 +167,54 @@ export function move(old, id, a, rand = random) {
     if (t.price) {
       if (d.owner < 0) s.phase = "buy";
       else if (d.owner !== id && !d.mort) pay(rent(s, t), d.owner);
-    } else if (t.name === "Tax") pay(c.tax);
-    else if (t.name === "Holiday") pay(-c.bonus);
-    else if (t.name === "To jail") jail();
-    else if (Object.hasOwn(decks, t.name)) {
-      let pile = (s.decks[t.name] ??= []);
-      if (!pile.length) {
-        pile.push(...decks[t.name]);
-        for (let i = pile.length - 1; i > 0; i--) {
-          let j = rand(i + 1);
-          [pile[i], pile[j]] = [pile[j], pile[i]];
+    } else if (t.name.endsWith("Duty")) pay(c.tax);
+    else if (Object.hasOwn(events, t.name)) {
+      const [title, action, unit] = events[t.name][by];
+      let value = 0,
+        description = "";
+      if (typeof action === "number") value = action;
+      else if (action === "jail") {
+        jail();
+        description = "Sent to jail";
+      } else if (action === "passport") {
+        p.passport = false;
+        description = "Passport surrendered";
+      } else if (action === "repairs")
+        value = -owned(s, id).reduce(
+          (sum, x) => sum + (D[x.i].level === 5 ? 100 : 50 * D[x.i].level),
+          0,
+        );
+      else {
+        if (action === "party") p.pos = 18;
+        const fee = unit * (action === "sites" ? owned(s, id).length : 1);
+        const debtors = [];
+        for (let i = 0; i < P.length; i++) {
+          if (i === id || P[i].out) continue;
+          P[i].cash -= fee;
+          p.cash += fee;
+          value += fee;
+          if (fee) log(P[i].name + " paid $" + fee + " to " + p.name);
+          if (P[i].cash < 0) debtors.push(i);
         }
+        if (debtors.length) {
+          s.debtors = debtors;
+          s.resume = "end";
+          s.phase = "debt";
+        }
+        description = "$" + fee + " each · +$" + value;
       }
-      const [title, value, go] = pile.pop();
-      s.card = [
-        t.name,
-        title,
-        value
-          ? (value > 0 ? "+" : "−") + "$" + Math.abs(value)
-          : typeof go === "number"
-            ? "Move " + go
-            : "Go to " + go,
-      ];
-      log(title + " · " + s.card[2]);
-      if (value) pay(-value);
-      else if (go === "jail") jail();
-      else travel(go === "start" ? 36 - p.pos : go);
+      if (!description) {
+        if (value) pay(-value);
+        description = (value >= 0 ? "+" : "−") + "$" + Math.abs(value);
+      }
+      s.card = [t.name + " " + by, title, description];
+      log(s.card.join(" · "));
     }
+  }
+  function settle() {
+    if (s.debtors?.length) s.debtors.shift();
+    if (!s.debtors?.length) s.phase = s.resume;
+    s.at = Date.now();
   }
   if (k === "chat") {
     check(typeof a.text === "string" && a.text.trim() && a.text.length <= 160);
@@ -364,7 +387,7 @@ export function move(old, id, a, rand = random) {
         check(amount < 0 || p.cash >= amount, "Insufficient funds");
         p.cash -= amount;
         log(p.name + " · " + k + " · " + t.name + " · $" + Math.abs(amount));
-        if (s.phase === "debt" && p.cash >= 0) s.phase = s.resume;
+        if (s.phase === "debt" && p.cash >= 0) settle();
       } else if (k === "bankrupt") {
         check(
           s.phase === "debt" &&
@@ -383,7 +406,10 @@ export function move(old, id, a, rand = random) {
         p.cash = 0;
         s.out.push(id);
         log(p.name + " went bankrupt");
-        if (P.length - s.out.length === 1) finish();
+        if (P.length - s.out.length === 1) {
+          s.debtors = [];
+          finish();
+        } else if (s.debtors?.length) settle();
         else next();
       } else if (s.phase === "buy") {
         let t = board[p.pos];

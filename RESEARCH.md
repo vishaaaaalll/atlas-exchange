@@ -8,13 +8,15 @@ The user photo shows the JMD Creation listing below a separate Little Berry adve
 
 [Ekta comparison](https://boardgames.in/games/ekta-international-business) and [Toys Box comparison](https://www.toysbox.co.in/products.php?action=view_product&prod_code=786%2F308) show why it is unsafe to combine identically titled editions. [Gameplay tutorial](https://www.youtube.com/watch?v=7kHQDrS7taY) and [second demonstration](https://www.youtube.com/watch?v=ehoGNdkDorA) surfaced in video searches. Only the listings were available for assessment. No frame-by-frame match, unboxing tied to this SKU or readable publisher rulebook was verified. No specific departure from Monopoly can be attributed reliably to this JMD print.
 
-## Playable interpretation
+## Revised edition from the second supplied photo
 
-Atlas Exchange is an independent adaptation. It uses the supplied photograph for visual direction. Its 36 spaces, 24 illustrated city deeds in eight sets, colours, sequence, dollar economy, rent ladder, 2–6 seats, shuffled Chance and World decks and every numerical rule are design choices. There is no verified evidence here for implementing passport or credit-card effects. The adaptation has no physical building stock cap. Auctions, trades, jail procedures, development, mortgages, bankruptcy settlement, escalating dues, deadlines and ranked rounds are Atlas rules. No claim of official affiliation or exact gameplay. To reconcile a physical copy later, check both sides of its leaflet, full board, all deed backs, card tables and SKU. Update atlas.mjs, engine.mjs, guide text and test expectations together. Version room storage before changing board order in a live game.
+The later full-resolution 1586 × 992 board supersedes the initial box reference. The board is rendered from the supplied WebP, with 36 interactive areas aligned to its unequal rectangular spaces. Use atlas.mjs for the full order, printed dollar figures and dice tables. Special transfers follow the total of the landing roll. UNO 9 charges $50 per house or $100 per hotel. A surrendered passport remains marked, without imposing an unprinted penalty. A direct UNO 8 transfer does not earn a lap payout.
 
-## Artwork and sound
+Assumed prices in dollars are Mexico 3000, USA 5000, Japan 4500, Italy 3500, Brazil 3000, Switzerland 4500, Airways 8500, Germany 4000, Canada 4000, Egypt 3000 and Iran 3000. These eleven prices are missing from the image. The other fifteen are legible. A property marked HOUSE PRICE uses one of these substitutes. The physical deed backs and leaflet are still unavailable. All rent and development schedules, groups, starting balances, duties, auctions, lap conventions for direct transfers, jail release, treatment of insolvency, timers and victory rules are house rules. The first version's city route and random decks are retired.
 
-The original AI-assisted globe and landmark atlas are bundled as WebP in public. City art is stylised and representative, including Machu Picchu for the Cusco region. No scanned box graphics, publisher logo or third-party recording is included. A reusable photographic alternative identified for Agra is [Simon Steinberger's Taj Mahal, CC0](https://commons.wikimedia.org/wiki/File:Taj-Mahal_CC0.jpg). The board uses consistent illustrations instead. Sound feedback uses short synthesized oscillator tones. Outfit, Cinzel, React and Lucide notices are in public/NOTICE.txt.
+## Assets
+
+The full board photograph was provided by the requester for this adaptation. No third-party reuse licence is claimed. The reusable [Taj Mahal photograph by Simon Steinberger, CC0](https://commons.wikimedia.org/wiki/File:Taj-Mahal_CC0.jpg) was considered during earlier research. Sound feedback uses synthesized oscillator tones. Font and package notices are in public/NOTICE.txt.
 
 ## Infrastructure comparison
 

@@ -21,7 +21,7 @@ function address(key: string) {
 export function connect(update: Function, fail: Function) {
   function paint(data: any) {
     snapshot = data;
-    if (data?.room === "practice") storage.practice = JSON.stringify(data);
+    if (data?.room === "practice") storage.practice2 = JSON.stringify(data);
     update(data);
   }
   function leave() {
@@ -52,6 +52,7 @@ export function connect(update: Function, fail: Function) {
       );
     let ws = (socket = new WebSocket(endpoint + "/" + key)),
       intent = false;
+    ws.binaryType = "arraybuffer";
     ws.onopen = () =>
       ws.send(
         JSON.stringify({
@@ -63,6 +64,10 @@ export function connect(update: Function, fail: Function) {
       );
     ws.onmessage = (e) => {
       if (seq !== session) return;
+      if (e.data instanceof ArrayBuffer) {
+        receiver?.(e.data);
+        return;
+      }
       let data = JSON.parse(e.data);
       if (data.error) {
         fail(data.error);
@@ -108,9 +113,9 @@ export function connect(update: Function, fail: Function) {
     }
   }
   function restore() {
-    if (room === "practice" && storage.practice) {
+    if (room === "practice" && storage.practice2) {
       address(room);
-      paint(JSON.parse(storage.practice));
+      paint(JSON.parse(storage.practice2));
     } else if (room && storage["seat-" + room]) enter(room);
   }
   return {
@@ -123,4 +128,19 @@ export function connect(update: Function, fail: Function) {
       restore();
     },
   };
+}
+let receiver: ((data: ArrayBuffer) => void) | undefined;
+export function subscribeAudio(fn: (data: ArrayBuffer) => void) {
+  receiver = fn;
+  return () => {
+    if (receiver === fn) receiver = undefined;
+  };
+}
+export function streamVoice(data: boolean | ArrayBuffer, muted = false) {
+  if (socket?.readyState !== 1 || room === "practice") return;
+  if (typeof data === "boolean")
+    socket.send(
+      JSON.stringify({ type: "voice", mode: data ? (muted ? 2 : 1) : 0 }),
+    );
+  else if (socket.bufferedAmount < 24000) socket.send(data);
 }

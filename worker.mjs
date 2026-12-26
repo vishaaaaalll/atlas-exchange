@@ -54,6 +54,15 @@ export class Room {
     const d = this.data;
     if (!d) return;
     let online = this.online(d);
+    const live = this.sockets().map((w) => w.deserializeAttachment());
+    const voice = d.keys.map((key) =>
+      live.some((m) => m.token === key && m.voice === 1)
+        ? 1
+        : live.some((m) => m.token === key && m.voice === 2)
+          ? 2
+          : 0,
+    );
+
     const { decks, ...game } = d.s;
     for (const ws of this.sockets()) {
       let id = d.keys.indexOf(ws.deserializeAttachment().token);
@@ -64,6 +73,7 @@ export class Room {
             game,
             id,
             online,
+            voice,
             room: d.room,
             offline: d.keys.map((k) => d.offline[k] || 0),
             now: Date.now(),
@@ -82,6 +92,32 @@ export class Room {
     try {
       let meta = ws.deserializeAttachment(),
         now = Date.now();
+      if (msg instanceof ArrayBuffer) {
+        const d = this.data;
+        const id = d?.keys.indexOf(meta.token) ?? -1;
+        if (id < 0 || meta.voice !== 1 || msg.byteLength !== 3200) return;
+        if (now - (meta.audioStart || 0) >= 1000) {
+          meta.audioStart = now;
+          meta.frames = 0;
+        }
+        if (++meta.frames > 16) return;
+        ws.serializeAttachment(meta);
+        const packet = new Uint8Array(3202);
+        packet[0] = id;
+        packet.set(new Uint8Array(msg), 2);
+        for (const peer of this.sockets()) {
+          const target = peer.deserializeAttachment();
+          if (
+            target.voice &&
+            target.token !== meta.token &&
+            d.keys.includes(target.token)
+          )
+            try {
+              peer.send(packet.buffer);
+            } catch {}
+        }
+        return;
+      }
       if (typeof msg !== "string" || msg.length > 2048)
         return ws.close(1008, "Size");
       if (now - (meta.start || 0) > 1000) {
@@ -96,6 +132,13 @@ export class Room {
         if (meta.create && !d)
           d = { s: create(), keys: [], room: meta.key, offline: {} };
         else if (!d || meta.create) throw Error("Room unavailable");
+        if (!d.s.edition) {
+          if (d.s.phase !== "lobby")
+            throw Error("Previous edition match archived. Create a new room.");
+          d.s.edition = 2;
+          d.s.config.salary = 1500;
+          d.s.players.forEach((p) => (p.passport = true));
+        }
         if (a.type !== "hello") throw Error("Sign in first");
         let id = d.keys.indexOf(a.token);
         if (id < 0) {
@@ -111,6 +154,13 @@ export class Room {
       } else {
         let id = d.keys.indexOf(meta.token);
         if (id < 0) throw Error("Seat expired");
+        if (a.type === "voice") {
+          if (![0, 1, 2].includes(a.mode)) throw Error("Invalid audio state");
+          meta.voice = a.mode;
+          ws.serializeAttachment(meta);
+          this.broadcast();
+          return;
+        }
         if (a.type === "advance" && a.v !== d.s.v) return;
         if (a.v !== d.s.v && a.type !== "chat")
           throw Error("Move already processed or table changed");

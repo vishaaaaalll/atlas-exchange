@@ -24,7 +24,8 @@ import "@fontsource-variable/outfit";
 import "@fontsource/cinzel/latin-900.css";
 import "./style.css";
 import { Board, Pawn, Scene, money } from "./Board";
-import { board, groups, colors } from "./atlas.mjs";
+import { RoomTalk } from "./Voice";
+import { board, groups, colors, special, events, eventText } from "./atlas.mjs";
 import { actor, owned, worth, rent, complete } from "./engine.mjs";
 import { connect, url, configured } from "./client";
 
@@ -57,43 +58,43 @@ function Guide() {
   const lessons = [
     [
       "Take a seat",
-      "Choose a name and pawn. Create a private room and share the code, or start practice against a computer. Each player starts with $15,000.",
+      "Board prices and events follow the photo. Missing prices, rents, sets, starting cash, duties, jail and development use house rules. Choose a name and pawn. Create a private room and share the code, or start practice against a computer. Each player starts with $15,000.",
       "Choose a pawn",
     ],
     [
       "Travel",
-      "Roll both dice. Passing Start earns $2,000. Doubles grant another roll after your turn. Three consecutive doubles send you to jail.",
+      "Roll both dice. Passing Start earns $1,500. Doubles grant another roll after your turn. Three consecutive doubles send you to jail.",
       "Roll the dice",
     ],
     [
       "Invest",
-      "Buy an open city or decline to start an auction if enabled. Each bid adds $100 or more. Passing is final. The last high bidder pays.",
-      "Buy Agra for $1,300",
+      "Buy an available property or decline to start an auction if enabled. Each bid adds $100 or more. Passing is final. The last high bidder pays.",
+      "Buy India for $3,500",
     ],
     [
       "Build a set",
-      "Collect all three cities of one colour to double base rent. Develop evenly up to four houses and then a hotel. Inspect any city for rates.",
+      "Collect all deeds in the set shown on the property card to double base rent. Develop evenly up to four houses and then a hotel. Inspect any city for rates.",
       "Inspect a deed",
     ],
     [
       "Raise funds",
-      "Sell buildings evenly for half cost. Mortgage a cleared city for 50% of its price. It earns no rent and breaks the set until released for 55%. Trade on your roll or end step.",
-      "Mortgage Agra for $650",
+      "Sell buildings evenly for half cost. Mortgage a cleared deed for 50% of its price. It earns no rent and breaks the set until released for 55%. Trade on your roll or end step.",
+      "Mortgage India for $1,750",
     ],
     [
       "Stay solvent",
-      "Tax costs $1,200. Holiday pays $800. Chance and World cards resolve immediately. In jail, pay $500 before rolling or try doubles. Three misses cost $500 and end that turn.",
+      "Use the dice total that landed you on UNO or Chance. Tap either space for the table. Duties cost $1,200 under house rules. In jail, pay $500 before rolling or try doubles. Three misses cost $500 and end that turn.",
       "Read the final rule",
     ],
     [
       "Win the table",
-      "If you cannot cover a debt after liquidation, declare bankruptcy. Last solvent player wins. In unlimited games, market dues start at $50 on table round 26 and rise $50 per round. Timed games rank by net worth after the chosen turn count. Tap the board to inspect a city.",
+      "If you cannot cover a debt after liquidation, declare bankruptcy. Last solvent player wins. In unlimited games, market dues start at $50 on table round 26 and rise $50 per round. Timed games rank by net worth after the chosen turn count. Tap the board to inspect a property.",
       "Start again",
     ],
   ];
   return (
     <>
-      <small>ATLAS RULES · {step + 1} / 7</small>
+      <small>BOARD GUIDE · {step + 1} / 7</small>
       <h2>{lessons[step][0]}</h2>
       <p>{lessons[step][1]}</p>
       <div className="row">
@@ -115,10 +116,10 @@ function Guide() {
                 [
                   "",
                   "Start · $15,000",
-                  "Rolled 2 + 3 · Agra",
-                  "Agra · $13,700",
-                  "Agra · Rent $156",
-                  "Agra mortgaged · $14,350",
+                  "Rolled 3 + 5 · India",
+                  "India · $11,500",
+                  "India · Rent $420",
+                  "India mortgaged · $13,250",
                   "Final net worth · $15,000",
                 ][step]
               }
@@ -227,7 +228,7 @@ function App() {
     [error, fail] = state(""),
     [popup, show] = state<any>(null),
     [name, N] = state(localStorage.guest || ""),
-    [color, C] = state(0),
+    [color, C] = state(url.searchParams.has("room") ? 1 : 0),
     [key, K] = state(url.searchParams.get("room") || ""),
     [tab, tabSet] = state("Activity"),
     [mute, M] = state(localStorage.mute === "yes"),
@@ -307,19 +308,13 @@ function App() {
       return (
         <>
           <h2>{x.name}</h2>
-          <p>
-            {
-              {
-                Start: "Earn $2,000 each lap.",
-                Jail: "Visitors are safe. Inmates may pay bail or try for doubles.",
-                Holiday: "Collect $800.",
-                Tax: "Pay $1,200.",
-                Chance: "Resolve a Chance card.",
-                World: "Resolve a World card.",
-                "To jail": "Move directly to jail.",
-              }[x.name]
-            }
-          </p>
+          <p>{special[x.name]}</p>
+          {events[x.name] &&
+            Object.entries(events[x.name]).map(([n, entry]) => (
+              <div className="rate" key={n}>
+                <b>{n}</b> {eventText(entry as any)}
+              </div>
+            ))}
         </>
       );
     return (
@@ -330,6 +325,7 @@ function App() {
             <small>{x.country}</small>
             <h2>{x.name}</h2>
             {money(x.price)} · {owner?.name || "Bank"}
+            {x.assumed && <small>HOUSE PRICE</small>}
           </div>
         </div>
         <div className="row wrap">
@@ -348,6 +344,8 @@ function App() {
               ? "Current rent " + money(rent(s, x))
               : "Base rent " + money(x.rents[0])}{" "}
           · Build {money(x.build)}
+          <br />
+          Rent, sets and buildings use house rules.
         </p>
         {x.rents.map((v, i) => (
           <div className={"rate " + (h?.level === i ? "active" : "")} key={i}>
@@ -444,12 +442,7 @@ function App() {
           )}
         </>
       );
-    if (!me)
-      return (
-        <p>
-          {q.name} · {board[q.pos].name} {q.jail ? " · In jail" : ""}
-        </p>
-      );
+    if (!me) return q.jail ? <p>In jail</p> : null;
     if (s.phase === "roll")
       return (
         <>
@@ -468,7 +461,8 @@ function App() {
       return (
         <>
           <button onClick={() => show(t)}>
-            {t.name} · Rent {money(rent(s, t))}
+            {t.name} {t.assumed ? "(house price)" : ""} · Rent{" "}
+            {money(rent(s, t))}
           </button>
           <div className="row">
             {action("buy", "Buy " + money(t.price), true)}
@@ -532,7 +526,7 @@ function App() {
     <>
       <header>
         <div className="brand">
-          <Compass /> Atlas Exchange
+          <Compass /> International Business
         </div>
         <nav>
           <button onClick={() => show("guide")}>
@@ -568,14 +562,15 @@ function App() {
       <main className={zoom ? "zoom" : ""}>
         <Board s={s} inspect={show} />
         <aside>
+          {s && !practice && <RoomTalk d={d} send={send} fail={fail} />}
           {!s ? (
             <section className="welcome">
               <small>
                 <Globe2 /> WORLD PROPERTY GAME
               </small>
-              <h1>Play the world.</h1>
+              <h1>International Business</h1>
               <p>
-                Build your portfolio across 24 cities.
+                Buy countries, transport and utilities.
                 <br />
                 Bring 2–6 players to the table.
               </p>
@@ -627,7 +622,7 @@ function App() {
               >
                 <Bot /> Practice vs computer · 20 turns
               </button>
-              {localStorage.practice && (
+              {localStorage.practice2 && (
                 <button className="quiet" onClick={resume}>
                   Resume practice
                 </button>
@@ -664,6 +659,10 @@ function App() {
                   <Copy />
                 </button>
               </h2>
+              <p>
+                Share the code or copy the invite. Friends pick a different
+                token and tap Ready up. Only the host starts the game.
+              </p>
               {players}
               {host ? (
                 <>
@@ -754,6 +753,11 @@ function App() {
                   <Pawn color={q.color} />{" "}
                   {me ? "Your turn" : q.name + "'s turn"}
                 </h2>
+                <p className="location">
+                  {q.name} · {board[q.pos].name}
+                  {q.passport === false ? " · Passport submitted" : ""}
+                  {s.rolls > 0 ? " · Dice " + s.dice.join(" + ") : ""}
+                </p>
                 {s.card && (
                   <div className="card" key={s.rolls}>
                     {s.card.join(" · ")}
@@ -785,60 +789,17 @@ function App() {
               <section>{players}</section>
               <section>
                 <div className="row">
-                  {["Activity", "Assets", ...(practice ? [] : ["Chat"])].map(
-                    (x) => (
-                      <button
-                        key={x}
-                        onClick={() => tabSet(x)}
-                        className={tab === x ? "on" : ""}
-                      >
-                        {x}
-                        {x === "Chat" && " " + s.chat.length}
-                      </button>
-                    ),
-                  )}
-                </div>
-                {tab === "Chat" ? (
-                  <>
-                    <div className="row">
-                      {["👏", "🎲", "🤝", "😅"].map((text) => (
-                        <button
-                          key={text}
-                          onClick={() => send("chat", { text })}
-                        >
-                          {text}
-                        </button>
-                      ))}
-                    </div>
-                    <form
-                      className="row"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        let input = e.currentTarget.elements.namedItem(
-                          "message",
-                        ) as HTMLInputElement;
-                        send("chat", { text: input.value });
-                        input.value = "";
-                      }}
+                  {["Activity", "Assets"].map((x) => (
+                    <button
+                      key={x}
+                      onClick={() => tabSet(x)}
+                      className={tab === x ? "on" : ""}
                     >
-                      <input
-                        placeholder="Message"
-                        name="message"
-                        maxLength={160}
-                      />
-                      <button>
-                        <MessageCircle />
-                      </button>
-                    </form>
-                    <div className="feed">
-                      {s.chat.map(([n, m], i) => (
-                        <p key={i}>
-                          {n} · {m}
-                        </p>
-                      ))}
-                    </div>
-                  </>
-                ) : tab === "Activity" ? (
+                      {x}
+                    </button>
+                  ))}
+                </div>
+                {tab === "Activity" ? (
                   <div className="feed">
                     {s.log.map((m, i) => (
                       <p key={i}>{m}</p>

@@ -11,3 +11,4 @@ generated_images/
 AtlasPractice.html
 __pycache__/
 wrangler.assets.toml
+library-read-*/

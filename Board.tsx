@@ -1,15 +1,5 @@
 import React from "react";
 import { board, colors, groups } from "./atlas.mjs";
-import {
-  ArrowLeft,
-  Globe2,
-  Ticket,
-  Palmtree,
-  HandCoins,
-  LockKeyhole,
-  Siren,
-  CircleHelp,
-} from "lucide-react";
 export const money = (v: number) => "$" + v.toLocaleString("en-US");
 export function Pawn({ color }) {
   return (
@@ -19,35 +9,35 @@ export function Pawn({ color }) {
     />
   );
 }
+
+// Native 1586 × 992 coordinates follow the four uneven edges of the photograph.
+const bottom = [1293, 1144, 1008, 881, 765, 626, 505, 386, 260, 78];
+const left = [694, 617, 541, 467, 393, 318, 241, 163];
+const top = [99, 331, 444, 555, 666, 775, 886, 994, 1105, 1218];
+const right = [166, 243, 317, 392, 467, 542, 617, 693];
+function rect(i: number) {
+  if (i < 10)
+    return [bottom[i], 773, (i ? bottom[i - 1] : 1510) - bottom[i] - 3, 158];
+  if (i < 18) return [92, left[i - 10], 244, 70];
+  if (i < 28)
+    return [top[i - 18], 35, (top[i - 17] || 1483) - top[i - 18] - 5, 129];
+  return [1226, right[i - 28], 266, 69];
+}
+const X = (v: number) => v / 15.86 + "%",
+  Y = (v: number) => v / 9.92 + "%";
 export function Scene({ t }) {
+  const [x, y, w, h] = rect(t.i);
   return (
     <div
-      className="scene"
+      className="cutout"
       style={{
+        aspectRatio: w / h,
+        backgroundSize: 158600 / w + "% " + 99200 / h + "%",
         backgroundPosition:
-          (t.art % 6) * 20 + "% " + (Math.floor(t.art / 6) * 100) / 3 + "%",
-        borderColor: groups[t.group],
+          (x / (1586 - w)) * 100 + "% " + (y / (992 - h)) * 100 + "%",
       }}
     />
   );
-}
-const icons = {
-  Start: ArrowLeft,
-  Chance: CircleHelp,
-  World: Globe2,
-  Tax: HandCoins,
-  Jail: LockKeyhole,
-  "To jail": Siren,
-  Holiday: Palmtree,
-};
-function cell(i) {
-  return i <= 9
-    ? [10 - i, 10]
-    : i <= 18
-      ? [1, 19 - i]
-      : i <= 27
-        ? [i - 17, 1]
-        : [10, i - 26];
 }
 function Piece({ p, index }) {
   const [pos, set] = React.useState(p.pos);
@@ -57,14 +47,14 @@ function Piece({ p, index }) {
     let tm = setTimeout(() => set(delta > 15 ? p.pos : (pos + 1) % 36), 68);
     return () => clearTimeout(tm);
   }, [p.pos, pos]);
-  const [x, y] = cell(pos);
+  const [x, y, w, h] = rect(pos);
   return (
     <span
       title={p.name}
       className="piece"
       style={{
-        left: (x - 1) * 10 + 1.1 + (index % 3) * 2.35 + "%",
-        top: (y - 1) * 10 + 2 + Math.floor(index / 3) * 3 + "%",
+        left: X(x + w / 2 + ((index % 3) - 1) * Math.min(36, w / 3)),
+        top: Y(y + h / 2 + (index < 3 ? -1 : 1) * Math.min(h / 5, 25)),
       }}
     >
       <Pawn color={p.color} />
@@ -98,66 +88,48 @@ export function Dice({ values }) {
     </div>
   );
 }
+
 export function Board({ s, inspect }) {
+  const play = s && s.phase !== "lobby";
   return (
-    <div className="board">
-      <div className="world">
-        <div className="logo">
-          <small>INTERNATIONAL</small>BUSINESS
-        </div>
-        {s && s.phase !== "lobby" ? (
-          <Dice key={s.rolls} values={s.dice} />
-        ) : (
-          <div className="stamp">✦　ATLAS EDITION　✦</div>
-        )}
-      </div>
-      {board.map((t: any) => {
-        const [x, y] = cell(t.i),
-          Icon = icons[t.name] || Ticket,
+    <div className="board" aria-label="International Business">
+      {board.map((t) => {
+        const [x, y, w, h] = rect(t.i),
           d = s?.deeds[t.i];
         return (
           <button
-            title={t.name}
-            onClick={() => inspect(t)}
             key={t.i}
-            style={{ gridColumn: x, gridRow: y }}
+            title={t.name}
+            aria-label={t.name + (t.price ? " " + money(t.price) : "")}
             className={
-              "tile " +
-              (t.price ? "city" : "special s" + t.i) +
-              (d?.mort ? " mort" : "")
+              "hit" + (play && s.players[s.turn].pos === t.i ? " landed" : "")
             }
+            style={{ left: X(x), top: Y(y), width: X(w), height: Y(h) }}
+            onClick={() => inspect(t)}
           >
-            {t.price ? (
-              <>
-                <Scene t={t} />
-                <strong>{t.name}</strong>
-                <span>{money(t.price)}</span>
-              </>
-            ) : (
-              <>
-                <Icon />
-                <strong>{t.name}</strong>
-              </>
-            )}
             {d?.owner >= 0 && (
-              <b
+              <span
                 className="flag"
                 style={{ background: colors[s.players[d.owner].color] }}
               >
                 {d.mort
                   ? "M"
                   : d.level === 5
-                    ? "▥"
+                    ? "Hotel"
                     : d.level
                       ? "⌂" + d.level
-                      : ""}
-              </b>
+                      : "●"}
+              </span>
             )}
           </button>
         );
       })}
-      {s?.phase !== "lobby" &&
-        s?.players.map((p, i) => !p.out && <Piece key={i} p={p} index={i} />)}
+      {play && (
+        <>
+          <Dice key={s.rolls} values={s.dice} />
+          {s.players.map((p, i) => !p.out && <Piece key={i} p={p} index={i} />)}
+        </>
+      )}
     </div>
   );
 }

@@ -15,3 +15,7 @@ Baseline checks before publication. No credentials included. The Pages workflow 
 ## Remaining validation
 
 No physical phone, Safari, cross-internet latency test, production deployment, multi-day alarm observation, load test or external security review. Browser checks cover interactive turns and recovery. Complete matches were run at the engine layer. Native page zoom is enabled. Tiny city labels are best inspected by tapping a tile or expanding the board. Compare against a readable physical leaflet before offering an edition-specific rules preset.
+
+## Full-board update
+
+The revised engine passed 11 tests covering all 22 printed dice outcomes, multi-player collection and debt settlement, salaries, auctions, rent, trades, development, liquidation and complete games with 2–6 seats. Chromium tests on a local Worker verified the desktop and touch layouts, lobby messages, bidirectional simulated microphones, mute status, guest readiness, host start, purchase, refresh and mobile turn. These checks used synthetic audio and do not measure sound quality on a physical device.

@@ -18,7 +18,7 @@ export const colors = [
 ];
 export const rules = {
   cash: 15000,
-  salary: 2000,
+  salary: 1500,
   bail: 500,
   tax: 1200,
   bonus: 800,
@@ -29,84 +29,113 @@ export const rules = {
   duesAfter: 25,
   duesStep: 50,
 };
-const places = [
-  "Cairo|Egypt",
-  "Cape Town|South Africa",
-  "Nairobi|Kenya",
-  "Agra|India",
-  "Bangkok|Thailand",
-  "Singapore|Singapore",
-  "Beijing|China",
-  "Tokyo|Japan",
-  "Seoul|South Korea",
-  "Sydney|Australia",
-  "Auckland|New Zealand",
-  "Honolulu|USA",
-  "Rio|Brazil",
-  "B. Aires|Argentina",
-  "Cusco|Peru",
-  "New York|USA",
-  "Toronto|Canada",
-  "San Fran|USA",
-  "London|UK",
-  "Paris|France",
-  "Rome|Italy",
-  "Dubai|UAE",
-  "Istanbul|Türkiye",
-  "Athens|Greece",
+// In travel order. Null price means a non-deed. A fourth field flags
+// a house value for a price that is absent from the photograph.
+/** @type {Array<[string,number?,number?,boolean?]>} */
+const spaces = [
+  ["Start"],
+  ["Singapore", 5000, 0],
+  ["Malaysia", 5500, 0],
+  ["Railways", 9000, 6],
+  ["China", 5500, 0],
+  ["Petroleum", 5500, 7],
+  ["Saudi Arabia", 5500, 1],
+  ["Chance"],
+  ["India", 3500, 1],
+  ["Jail"],
+  ["Australia", 3500, 1],
+  ["UNO"],
+  ["Hongkong", 2000, 2],
+  ["Mexico", 3000, 2, true],
+  ["Roadways", 3500, 6],
+  ["Travelling Duty"],
+  ["USA", 5000, 2, true],
+  ["Japan", 4500, 3, true],
+  ["Party House"],
+  ["Italy", 3500, 3, true],
+  ["Chance"],
+  ["Brazil", 3000, 3, true],
+  ["Switzerland", 4500, 4, true],
+  ["Custom Duty"],
+  ["Airways", 8500, 6, true],
+  ["Germany", 4000, 4, true],
+  ["Canada", 4000, 4, true],
+  ["Resort"],
+  ["Egypt", 3000, 5, true],
+  ["Satellite", 2000, 7],
+  ["Iran", 3000, 5, true],
+  ["France", 2000, 5],
+  ["UNO"],
+  ["Waterways", 9500, 6],
+  ["Iraq", 5000, 8],
+  ["England", 2000, 8],
 ];
-const specials = {
-  0: "Start",
-  3: "Chance",
-  6: "Tax",
-  9: "Jail",
-  12: "World",
-  15: "Chance",
-  18: "Holiday",
-  21: "Tax",
-  24: "World",
-  27: "To jail",
-  30: "Chance",
-  33: "World",
-};
-let n = 0;
-export const board = Array.from({ length: 36 }, (_, i) => {
-  if (specials[i]) return { i, name: specials[i], price: 0 };
-  const art = n++,
-    group = Math.floor(art / 3),
-    [name, country] = places[art].split("|");
-  const price = 1000 + group * 400 + (art % 3) * 100,
-    build = 500 + Math.floor(group / 2) * 500;
+groups.push("#52bdcf");
+export const board = spaces.map(([name, price, group, assumed], i) => {
+  if (!price) return { name, i, price: 0 };
   return {
     i,
     name,
-    country,
-    art,
-    group,
     price,
-    build,
-    rents: [0.12, 0.5, 1, 1.6, 2.3, 3].map((f) => Math.round(price * f)),
+    group,
+    assumed: !!assumed,
+    country: group === 6 ? "Transport" : group === 7 ? "Utility" : "Property",
+    build: price <= 3000 ? 500 : price <= 5000 ? 1000 : 1500,
+    rents: [0.12, 0.5, 1, 1.6, 2.3, 3].map((n) => Math.round(price * n)),
   };
 });
-export const decks = {
-  Chance: [
-    ["Tailwind", 0, 3],
-    ["Flight delay", 0, -2],
-    ["Export licence", 900],
-    ["Customs fine", -700],
-    ["Direct flight", 0, "start"],
-    ["Passport violation", 0, "jail"],
-    ["Cargo insurance", -500],
-    ["Trade fair", 1200],
-  ],
-  World: [
-    ["Port dividend", 1000],
-    ["Travel grant", 600],
-    ["Currency loss", -800],
-    ["World summit", 0, "start"],
-    ["Maintenance", -400],
-    ["New investor", 1500],
-    ["Airport transfer", 0, 2],
-    ["Storm damage", -1000],
-  ],
+// [description, bank transfer or operation, amount per opponent]
+export const events = {
+  UNO: {
+    2: ["Anniversary", "collect", 500],
+    3: ["Go to Jail", "jail"],
+    4: ["Beauty contest", 2500],
+    5: ["School and medical fees", -2500],
+    6: ["Income tax refund", 2000],
+    7: ["Submit your passport", "passport"],
+    8: ["Go to Party House", "party", 200],
+    9: ["General repairs", "repairs"],
+    10: ["Interest on shares", 1500],
+    11: ["Insurance premium", -1500],
+    12: ["Sale of stocks", 3000],
+  },
+  Chance: {
+    2: ["Share market loss", -2000],
+    3: ["Lottery prize", 2500],
+    4: ["Driving fine", -1000],
+    5: ["Crossword prize", 1000],
+    6: ["House repair", -1500],
+    7: ["Rent for all your sites", "sites", 100],
+    8: ["Warehouse fire", -3000],
+    9: ["Jackpot", 2000],
+    10: ["Go to Jail", "jail"],
+    11: ["Export prize", 1500],
+    12: ["Car repair", -200],
+  },
 };
+export const special = {
+  Start: "Collect $1,500 when you pass Start.",
+  Jail: "Visiting is free. If sent here, pay $500 or try for doubles.",
+  "Travelling Duty": "Pay $1,200 · house rule",
+  "Custom Duty": "Pay $1,200 · house rule",
+  Resort: "Rest here for free · house rule",
+  "Party House":
+    "Rest here for free. Arriving via UNO 8 earns $200 from each opponent.",
+  UNO: "Use the total that brought you here. Even totals earn rewards, odd totals bring penalties.",
+  Chance:
+    "Use the total that brought you here. Odd totals earn rewards, even totals bring penalties.",
+};
+export const eventText = ([title, effect, unit]) =>
+  title +
+  " · " +
+  (typeof effect === "number"
+    ? (effect > 0 ? "+" : "−") + "$" + Math.abs(effect)
+    : effect === "sites"
+      ? "$100 per site from each player"
+      : unit
+        ? "$" + unit + " from each player"
+        : effect === "repairs"
+          ? "$50 per house, $100 per hotel"
+          : effect === "jail"
+            ? "Move to jail"
+            : "Hand in passport");
